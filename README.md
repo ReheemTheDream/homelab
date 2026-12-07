@@ -1,2 +1,234 @@
-# homelab
-My self-hosted home server.
+# Homelab: server1
+
+A self-hosted home server built from an old laptop, focused on **privacy** and **owning my own data**: photo backup, media streaming, and an email archive, reachable securely from anywhere with nothing exposed to the public internet.
+
+> **Status:** running · **Started:** November 2026 · **Host OS:** Ubuntu 26.04 LTS
+
+---
+
+## Table of contents
+
+- [Documentation](#documentation)
+- [Why I built this](#why-i-built-this)
+- [Architecture](#architecture)
+- [Hardware](#hardware)
+- [Build log](#build-log)
+- [Services](#services)
+- [Security](#security)
+- [Troubleshooting log](#troubleshooting-log)
+- [Maintenance](#maintenance)
+- [Roadmap](#roadmap)
+- [Skills practiced](#skills-practiced)
+
+---
+
+## Documentation
+
+| File | What's in it |
+|---|---|
+| [`LOG.md`](LOG.md) | Running log of everything done on server1, newest first |
+| [`docs/git-setup.md`](docs/git-setup.md) | How this repo is set up on server1, plus the everyday Git workflow |
+
+---
+
+## Why I built this
+
+- **Privacy:** keep photos and email on hardware I control instead of only in big-tech clouds.
+- **Own my data:** run free, open-source alternatives to paid cloud storage.
+- **Learn:** hands-on Linux, Docker, networking, and security alongside my IT career.
+
+---
+
+## Architecture
+
+```
+                     ┌──────────────── Tailscale (encrypted private network) ────────────────┐
+                     │                                                                        │
+   Windows PC (mycpu) ─┐                                                                      │
+   Coding laptop ──────┼── SSH / browser ──►  server1 (Ubuntu 26.04, full-disk encrypted)    │
+   iPhone / iPad ──────┘                        ├── Docker                                   │
+                     │                          │    ├── Immich        :2283  (photos)       │
+                     │                          │    ├── Jellyfin      :8096  (media)        │
+                     │                          │    └── Mail-Archiver :5000  (Gmail archive)│
+                     │                          ├── UFW firewall                             │
+                     │                          └── OpenSSH                                  │
+                     └────────────────────────────────────────────────────────────────────────┘
+   LG TV ── home network ──► Jellyfin
+```
+
+- **No ports opened on the router.** Remote access goes only through Tailscale.
+- Services are reached by name (`server1`) from any device on my tailnet.
+
+---
+
+## Hardware
+
+| Component | Details |
+|---|---|
+| Host | Older Dell laptop (repurposed) |
+| Storage | 1 TB SSD (replaced a failing drive) |
+| RAM | 14 GB |
+| Network | Ethernet (primary) + Wi-Fi (backup), ISP-provided router |
+| Clients | Windows 11 PC, Windows coding laptop, iPhone, iPad, LG TV |
+
+---
+
+## Build log
+
+### 1. Diagnosed the original laptop
+- Laptop (previously Pop!_OS) was **freezing randomly, even when idle**.
+- Ran **Dell ePSA diagnostics** and got error **`2000-0145`** (drive self-test did not complete), so the drive was failing.
+- Decided on a **fresh install** instead of cloning the failing drive.
+
+### 2. Replaced the drive
+- Installed a replacement **1 TB SSD**.
+
+### 3. Installed the OS
+- Created a bootable USB with **balenaEtcher**.
+- Installed **Ubuntu 26.04 LTS** with **full-disk encryption (LUKS, passphrase)**.
+- Learned: the unlock prompt **times out** if no one enters the passphrase, dropping into dracut emergency mode. Fix: reboot and enter it promptly.
+
+### 4. Basic hardening and server settings
+- Enabled **UFW firewall** (default deny incoming; SSH allowed first).
+- Enabled **unattended-upgrades** for automatic security patches.
+- Set the laptop to **keep running with the lid closed** (`/etc/systemd/logind.conf`).
+- Disabled **sleep/suspend** so the server stays online.
+
+### 5. Remote access
+- Installed **OpenSSH server** and managed server1 from Windows over SSH.
+- Joined all devices to **Tailscale** (private WireGuard-based network).
+- **Disabled key expiry** for server1 only; personal devices keep normal expiry.
+- Reserved server1's IP addresses in the **router's DHCP** settings.
+
+### 6. Docker + first app: Jellyfin
+- Installed **Docker** and **Docker Compose**.
+- Deployed **Jellyfin** with a compose file (`~/jellyfin`).
+- Opened ports `8096/tcp` and `7359/udp` (auto-discovery) in UFW.
+- Connected the **LG TV's Jellyfin app**.
+
+### 7. Photo backup: Immich
+- Deployed **Immich** from the official compose file (`~/immich-app`).
+- Configured `.env` (time zone, strong database password).
+- Enabled a **date-based storage template** (`year/year-month-day`) so files stay organized and usable outside Immich.
+- Kept external calls minimal: **version check on, map on, Google Cast off**.
+- iPhone app backs up **~8,800 photos and videos** automatically over Tailscale, at home or away.
+- Private photos are kept in Immich's **PIN-protected Locked Folder**.
+
+### 8. Email archive: Mail-Archiver
+- Gmail storage was nearly full, so I exported Gmail with **Google Takeout (.mbox)**.
+- Copied the archive to server1 and run **Mail-Archiver** to **view and search** old email anytime.
+
+### 9. Fixing Tailscale (snap → official package)
+- Found that Tailscale had been installed as a **snap** (`/snap/bin/tailscale`).
+- That caused **Tailscale SSH sessions to fail** and **updates to break**.
+- Replaced it with the **official apt package**, updated to the latest version, and enabled **Tailscale auto-updates**.
+
+### 10. HTTPS for every service
+- Enabled **MagicDNS** and **HTTPS certificates** in the Tailscale admin console.
+- Used **`tailscale serve`** to put each app behind a real TLS certificate, each on its own HTTPS port:
+  ```bash
+  sudo tailscale serve --bg --https=443   http://localhost:2283   # Immich
+  sudo tailscale serve --bg --https=8443  http://localhost:8096   # Jellyfin
+  sudo tailscale serve --bg --https=10000 http://localhost:5000   # Mail-Archiver
+  ```
+- Browsers now show a padlock instead of "Not Secure," and the Immich iPhone app connects over HTTPS.
+- The LG TV keeps using the plain LAN address, since it isn't on Tailscale.
+
+### 11. Version-controlling the homelab with Git
+- Set up **Git** on server1 with a private GitHub noreply commit email.
+- Created an **Ed25519 SSH key** on server1 and added it to this repo as a **deploy key** (write access to this repo only).
+- Cloned the repo to `~/repos/homelab` and edit it from my laptop or desktop with **VS Code Remote-SSH** over Tailscale.
+- Every change is logged in [`LOG.md`](LOG.md), committed, and pushed. Details in [`docs/git-setup.md`](docs/git-setup.md).
+
+---
+
+## Services
+
+| Service | Purpose | HTTPS address (Tailscale) | Notes |
+|---|---|---|---|
+| **Immich** | Photo and video backup (Google Photos alternative) | `https://server1.<tailnet>.ts.net` | iPhone auto-backup, Locked Folder |
+| **Jellyfin** | Media server (Netflix-style) | `https://server1.<tailnet>.ts.net:8443` | LG TV app uses the LAN address |
+| **Mail-Archiver** | Searchable Gmail archive | `https://server1.<tailnet>.ts.net:10000` | Imported from Google Takeout |
+| **SSH** | Remote administration | `ssh <user>@server1` | Password auth, via Tailscale |
+
+`tailscale serve status` lists every HTTPS address and the app behind it.
+
+---
+
+## Security
+
+- **Full-disk encryption** (LUKS) protects data if the laptop or SSD is stolen.
+- **UFW firewall:** default deny incoming.
+- **No public exposure:** no port forwarding; a stray Static NAT rule was found and removed from the router.
+- **Tailscale** for all remote access; GitHub account protected with 2FA.
+- **HTTPS** with real TLS certificates on every web app, via `tailscale serve`.
+- **Automatic security updates** for Ubuntu and **auto-updates** for Tailscale.
+- **Immich Locked Folder** (PIN) for private photos.
+- **Dedicated Firefox** (no account sync, Strict tracking protection) for server pages, kept separate from my Google-signed-in browser.
+- **Work and personal kept separate:** the work laptop is not on the tailnet.
+
+> **Secrets are never stored in this repo.** No passwords, keys, passphrases, or `.env` contents.
+
+---
+
+## Troubleshooting log
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Laptop freezing at idle | Failing drive (Dell error `2000-0145`) | Replaced drive, fresh install |
+| Dropped into emergency mode on boot | Encryption passphrase prompt timed out | Reboot, enter passphrase promptly |
+| Jellyfin container crash-looping | Docker created config folders as root (permission denied) | `chown` folders to UID 1000 |
+| TV couldn't reach Jellyfin | Wrong address / network discovery | Used the LAN address with port `:8096`; opened `7359/udp` |
+| WinSCP freezing | Installed on the **server** (Wine) instead of Windows | Removed the snap; installed WinSCP on Windows |
+| Server went offline overnight | Power button pressed (by my cat) | Run with the lid closed |
+| Immich upload timeouts | Server was offline mid-upload | Toggle backup off and on to retry |
+| Hidden album showed 0 in Immich | iOS locks the Hidden album behind Face ID | Temporarily disabled the lock, uploaded, moved to Locked Folder |
+| SSH "port 22: Permission denied" from coding laptop | A **VPN kill switch** was blocking Tailscale traffic | Split tunneling: excluded `ssh.exe`, VS Code, Firefox |
+| Tailscale SSH: authenticated, then "permission denied" | Tailscale installed as a **snap** (sandboxed) | Replaced snap with the official package; disabled Tailscale SSH |
+| `tailscale update` failed (`tailscale.list` missing) | Snap install, no apt source | Same as above |
+
+---
+
+## Maintenance
+
+Update the OS (every week or two; security patches are already automatic):
+
+```bash
+sudo apt update          # check for new versions
+sudo apt upgrade -y      # install them
+```
+
+> Run updates from the laptop's own terminal, or over the home LAN address, so a Tailscale restart doesn't drop the SSH session.
+
+Check containers:
+
+```bash
+docker ps                # running containers
+docker compose ps        # status of the stack in the current folder
+docker logs <name>       # logs for one container
+```
+
+Free disk space:
+
+```bash
+df -h /
+```
+
+---
+
+## Roadmap
+
+- [ ] **Offsite backup:** restic → Backblaze B2, encrypted and automatic nightly (or Backrest for a web UI). *Priority now that server1 holds the email archive.*
+- [ ] **Live Gmail sync** into Mail-Archiver, then auto-delete from Gmail (only after offsite backup is in place).
+- [x] **HTTPS** for services via Tailscale certificates.
+- [x] **Git + GitHub** for documentation, with a running change log.
+- [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets).
+- [ ] **SSH key authentication** instead of passwords.
+- [ ] **Container updates** routine for Immich and Jellyfin.
+- [ ] Possible additions: Vaultwarden (password manager), a dashboard (Dockge or Homepage), monitoring.
+
+---
+
+## Skills practiced
+
+`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `Git & GitHub`

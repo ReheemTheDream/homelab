@@ -1,0 +1,41 @@
+# Secrets: never commit these
+.env
+*.env
+.env.*
+!.env.example
+*.key
+*.pem
+id_*
+secrets/
+*.secret
+*.secrets
+passwords.*
+tokens.*
+recovery-codes*
+
+# App data: lives on server1, not in Git
+library/
+postgres/
+config/
+cache/
+data/
+backups/
+*.mbox
+*.db
+*.sqlite
+*.sqlite3
+
+# Media
+*.mkv
+*.mp4
+*.mov
+*.jpg
+*.jpeg
+*.heic
+*.png
+!docs/**/*.png
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
