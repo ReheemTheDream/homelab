@@ -225,6 +225,7 @@ df -h /
 - [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets).
 - [ ] **SSH key authentication** instead of passwords.
 - [ ] **Container updates** routine for Immich and Jellyfin.
+- [ ] **AdGuard Home:** network-wide ad and tracker blocking, used as DNS for all my devices through Tailscale.
 - [ ] Possible additions: Vaultwarden (password manager), a dashboard (Dockge or Homepage), monitoring.
 
 ---
