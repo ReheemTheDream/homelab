@@ -28,6 +28,8 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 |---|---|
 | [`LOG.md`](LOG.md) | Running log of everything done on server1, newest first |
 | [`docs/git-setup.md`](docs/git-setup.md) | How this repo is set up on server1, plus the everyday Git workflow |
+| [`scripts/server1-backup.sh`](scripts/server1-backup.sh) | Nightly backup: Mail-Archiver database dump, restic backup to Backblaze B2, cleanup of old snapshots |
+| [`systemd/`](systemd/) | The service and timer that run the backup every night |
 
 ---
 
@@ -140,6 +142,15 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 - Cloned the repo to `~/repos/homelab` and edit it from my laptop or desktop with **VS Code Remote-SSH** over Tailscale.
 - Every change is logged in [`LOG.md`](LOG.md), committed, and pushed. Details in [`docs/git-setup.md`](docs/git-setup.md).
 
+### 12. Offsite backup to Backblaze B2
+- **restic** backs up to a private Backblaze B2 bucket. Everything is **encrypted on server1** before upload, so Backblaze only stores scrambled data.
+- Keys and the encryption password live in `/etc/restic` (root only), never in this repo.
+- Each night a systemd timer runs [`scripts/server1-backup.sh`](scripts/server1-backup.sh) at about 3:30 AM:
+  1. Dumps the Mail-Archiver database with `pg_dumpall` (a consistent copy instead of the live database folder).
+  2. Backs up Immich, Mail-Archiver and Jellyfin, skipping what can be rebuilt.
+  3. Keeps 7 daily, 4 weekly and 6 monthly snapshots and prunes the rest.
+- First backup: about 111 GB. A test restore matched the original exactly.
+
 ---
 
 ## Services
@@ -158,6 +169,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 ## Security
 
 - **Full-disk encryption** (LUKS) protects data if the laptop or SSD is stolen.
+- **Encrypted offsite backups** (restic → Backblaze B2), tested with a restore.
 - **UFW firewall:** default deny incoming.
 - **No public exposure:** no port forwarding; a stray Static NAT rule was found and removed from the router.
 - **Tailscale** for all remote access; GitHub account protected with 2FA.
@@ -186,6 +198,8 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | SSH "port 22: Permission denied" from coding laptop | A **VPN kill switch** was blocking Tailscale traffic | Split tunneling: excluded `ssh.exe`, VS Code, Firefox |
 | Tailscale SSH: authenticated, then "permission denied" | Tailscale installed as a **snap** (sandboxed) | Replaced snap with the official package; disabled Tailscale SSH |
 | `tailscale update` failed (`tailscale.list` missing) | Snap install, no apt source | Same as above |
+| Backup stopped: "storage cap exceeded" | Backblaze Caps & Alerts limit was too low | Raised the storage, transaction and download caps; reran (restic resumes) |
+| Restore said "Restored 0 files" | Typo in the `--include` path (`/` instead of `.`) | Fixed the path |
 
 ---
 
@@ -208,6 +222,14 @@ docker compose ps        # status of the stack in the current folder
 docker logs <name>       # logs for one container
 ```
 
+Backups:
+
+```bash
+sudo systemctl list-timers server1-backup.timer                            # next nightly run
+sudo bash -c 'source /etc/restic/env && restic snapshots'                  # list backups
+sudo bash -c 'source /etc/restic/env && restic restore latest --target /tmp/restore-test --include <path>'   # restore a file
+```
+
 Free disk space:
 
 ```bash
@@ -218,7 +240,7 @@ df -h /
 
 ## Roadmap
 
-- [ ] **Offsite backup:** restic → Backblaze B2, encrypted and automatic nightly (or Backrest for a web UI). *Priority now that server1 holds the email archive.*
+- [x] **Offsite backup:** restic → Backblaze B2, encrypted and automatic nightly.
 - [ ] **Live Gmail sync** into Mail-Archiver, then auto-delete from Gmail (only after offsite backup is in place).
 - [x] **HTTPS** for services via Tailscale certificates.
 - [x] **Git + GitHub** for documentation, with a running change log.
@@ -232,4 +254,4 @@ df -h /
 
 ## Skills practiced
 
-`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `Git & GitHub`
+`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `Git & GitHub` · `Backups (restic, Backblaze B2)` · `systemd timers`

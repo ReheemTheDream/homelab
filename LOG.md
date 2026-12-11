@@ -5,6 +5,22 @@ Each entry: what changed, and anything worth remembering next time.
 
 ---
 
+## 2026-12-10: Offsite backup to Backblaze B2 (done)
+- Made a fresh Backblaze application key (the old secret wasn't saved) and stored both values in my password manager.
+- Wrote `/etc/restic/env` (keys, repository location, password-file path) and generated a random encryption password into `/etc/restic/password`. Both are `chmod 600`, root only. The password is also saved in my password manager: without it the backups can't be opened.
+- Ran `restic init` to create the encrypted repository in the bucket.
+- Mail-Archiver keeps all email in PostgreSQL, so the backup makes a clean `pg_dumpall` dump each night instead of copying the live database folder. Immich already makes its own nightly dumps in `library/backups`.
+- Backed up Immich, Mail-Archiver and Jellyfin, skipping what can be rebuilt (thumbnails, encoded video, raw database folders, Jellyfin cache).
+- First run stopped with **"storage cap exceeded."** Fix: raised the Backblaze Caps & Alerts limits (storage, transactions, download). Restic resumed where it left off.
+- First backup: **11,057 files, ~111 GB**, snapshot `42ba0fa2`. Storage cost is roughly $0.70/month.
+- Nightly schedule: systemd timer at ~3:30 AM, keeping 7 daily, 4 weekly and 6 monthly snapshots.
+- **Restore test passed:** restored a file to `/tmp/restore-test` and `diff` showed it identical to the original.
+- To do: restart server1 to finish pending updates.
+
+## 2026-12-09: Roadmap
+- Added AdGuard Home to the roadmap after browsing other homelabs. Looked at Syncthing and a local external-drive backup; passed on both for now.
+- Started the AdGuard prep: `systemd-resolved` holds port 53, so its stub listener has to be turned off first.
+
 ## 2026-12-06: Git and GitHub for the homelab
 - Created the `homelab` repo on GitHub.
 - Set Git's name and a private GitHub **noreply** email on server1.
