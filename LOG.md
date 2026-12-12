@@ -5,7 +5,30 @@ Each entry: what changed, and anything worth remembering next time.
 
 ---
 
-## 2026-12-10: Offsite backup to Backblaze B2 (done)
+## 2026-12-12: AdGuard Home, part 2 (phone ads, host networking, firewall)
+- **Ads still showed in Safari on my iPhone** even though Tailscale was connected. (iPhones with the Dynamic Island don't show a VPN icon in the status bar, so check the Tailscale app instead.)
+- Cause: iOS **Limit IP Address Tracking** was on. It sends Safari's tracker and ad lookups through Apple's relay, which skips AdGuard. Turned it off for Wi-Fi and cellular, set Safari's **Hide IP Address** to off, turned off **iCloud Private Relay** where it was on, and turned off **Connectivity Assist** (iOS itself warns it can interfere with ad blockers). Ads stopped. Applied the same settings on both iPhones and the iPad.
+- Noticed every request in AdGuard's Query log showed the same client: Docker's internal gateway address. In bridge mode with a `ports:` list, requests reached AdGuard through Docker's gateway, so it couldn't tell devices apart.
+- Switched to **`network_mode: host`** and removed the `ports:` block. With AdGuard stopped (it rewrites its config while running), changed the dashboard address in `conf/AdGuardHome.yaml` from port 80 to **8080** so the HTTPS address keeps working.
+- Host mode goes **through UFW** (Docker's published ports skip it), so DNS needed a firewall rule. Chose the least-privilege version: `sudo ufw allow in on tailscale0 to any port 53`. Only tailnet devices can use AdGuard; guests on my Wi-Fi can't.
+- Restarted AdGuard: the Query log shows each device's real Tailscale address again.
+- Decided to keep **Override DNS servers** on with no fallback nameserver for now. If server1 is down: turn off **Use Tailscale DNS** on the device, or Override DNS servers in the admin console.
+- Copied my compose file into the repo at `compose/adguard/docker-compose.yml`.
+
+## 2026-12-11: Updates, restart and AdGuard Home, part 1
+- Installed pending Ubuntu updates. Some stayed listed as "deferred due to phasing" (Ubuntu rolls those out gradually; they install on their own). Rebooted to finish the updates and checked that every container came back up.
+- **Freed port 53** for AdGuard: `systemd-resolved`'s stub listener was holding it.
+  - Set `DNSStubListener=no` in `/etc/systemd/resolved.conf`.
+  - Re-pointed `/etc/resolv.conf` to `/run/systemd/resolve/resolv.conf` so server1 still resolves names (nightly backups need DNS).
+  - Restarted `systemd-resolved`, confirmed port 53 was free with `ss`, and confirmed DNS still worked with `ping`.
+  - Gotcha: `grep ':53'` without a trailing space also matches port 5353 (`avahi-daemon`).
+- **Wrote AdGuard's `docker-compose.yml`**, using my Jellyfin compose file as a template, and validated it with `docker compose config --quiet`.
+- Ran the setup wizard (kept the container's own ports 80 and 53; the addresses the wizard lists are Docker-internal and not what devices use).
+- Put the dashboard behind **HTTPS** with `tailscale serve --bg --https=9443 http://localhost:8080`.
+- Set **Tailscale DNS**: server1's Tailscale IP as a custom nameserver, **Override DNS servers** on, MagicDNS still on. Queries from my devices started showing up and getting blocked.
+- Left the router's DNS alone for now: pointing the whole home at server1 means every device loses DNS whenever server1 is down.
+
+## 2026-12-10: Offsite backup to Backblaze B2
 - Made a fresh Backblaze application key (the old secret wasn't saved) and stored both values in my password manager.
 - Wrote `/etc/restic/env` (keys, repository location, password-file path) and generated a random encryption password into `/etc/restic/password`. Both are `chmod 600`, root only. The password is also saved in my password manager: without it the backups can't be opened.
 - Ran `restic init` to create the encrypted repository in the bucket.

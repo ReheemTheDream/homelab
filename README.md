@@ -30,6 +30,8 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | [`docs/git-setup.md`](docs/git-setup.md) | How this repo is set up on server1, plus the everyday Git workflow |
 | [`scripts/server1-backup.sh`](scripts/server1-backup.sh) | Nightly backup: Mail-Archiver database dump, restic backup to Backblaze B2, cleanup of old snapshots |
 | [`systemd/`](systemd/) | The service and timer that run the backup every night |
+| [`docs/adguard-home.md`](docs/adguard-home.md) | AdGuard Home: how it's set up, why host networking, and what to do if server1 is down |
+| [`compose/adguard/docker-compose.yml`](compose/adguard/docker-compose.yml) | AdGuard Home's compose file |
 
 ---
 
@@ -51,7 +53,8 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
    iPhone / iPad ──────┘                        ├── Docker                                   │
                      │                          │    ├── Immich        :2283  (photos)       │
                      │                          │    ├── Jellyfin      :8096  (media)        │
-                     │                          │    └── Mail-Archiver :5000  (Gmail archive)│
+                     │                          │    ├── Mail-Archiver :5000  (Gmail archive)│
+                     │                          │    └── AdGuard Home  :53    (DNS, host net)│
                      │                          ├── UFW firewall                             │
                      │                          └── OpenSSH                                  │
                      └────────────────────────────────────────────────────────────────────────┘
@@ -60,6 +63,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 
 - **No ports opened on the router.** Remote access goes only through Tailscale.
 - Services are reached by name (`server1`) from any device on my tailnet.
+- Every tailnet device uses **AdGuard Home on server1 as its DNS server**, so ads and trackers are blocked at home and away.
 
 ---
 
@@ -151,6 +155,15 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
   3. Keeps 7 daily, 4 weekly and 6 monthly snapshots and prunes the rest.
 - First backup: about 111 GB. A test restore matched the original exactly.
 
+### 13. Network-wide ad blocking: AdGuard Home
+- Freed port 53 on Ubuntu: set `DNSStubListener=no` in `/etc/systemd/resolved.conf`, pointed `/etc/resolv.conf` at `/run/systemd/resolve/resolv.conf` so server1 still resolves names, and restarted `systemd-resolved`.
+- Wrote AdGuard's [`docker-compose.yml`](compose/adguard/docker-compose.yml), using the Jellyfin file as a template, and validated it with `docker compose config --quiet`.
+- Ran the setup wizard, then put the dashboard behind HTTPS with `tailscale serve` on its own port.
+- Set Tailscale DNS to use server1 as the nameserver with **Override DNS servers** on, so every device on the tailnet gets blocking automatically.
+- Switched AdGuard to **host networking** so it sees each device's real address (in bridge mode every request showed up as Docker's gateway). Moved its dashboard to port 8080 in `AdGuardHome.yaml`.
+- Opened DNS in UFW **only on the Tailscale interface** (least privilege): devices on my Wi-Fi that aren't on Tailscale can't use it.
+- Full notes in [`docs/adguard-home.md`](docs/adguard-home.md).
+
 ---
 
 ## Services
@@ -160,6 +173,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | **Immich** | Photo and video backup (Google Photos alternative) | `https://server1.<tailnet>.ts.net` | iPhone auto-backup, Locked Folder |
 | **Jellyfin** | Media server (Netflix-style) | `https://server1.<tailnet>.ts.net:8443` | LG TV app uses the LAN address |
 | **Mail-Archiver** | Searchable Gmail archive | `https://server1.<tailnet>.ts.net:10000` | Imported from Google Takeout |
+| **AdGuard Home** | DNS ad and tracker blocking | `https://server1.<tailnet>.ts.net:9443` | DNS for all tailnet devices via Tailscale |
 | **SSH** | Remote administration | `ssh <user>@server1` | Password auth, via Tailscale |
 
 `tailscale serve status` lists every HTTPS address and the app behind it.
@@ -174,6 +188,8 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 - **No public exposure:** no port forwarding; a stray Static NAT rule was found and removed from the router.
 - **Tailscale** for all remote access; GitHub account protected with 2FA.
 - **HTTPS** with real TLS certificates on every web app, via `tailscale serve`.
+- **DNS-level ad and tracker blocking** (AdGuard Home) on every tailnet device, at home and away.
+- **Least-privilege firewall rules:** DNS (port 53) is allowed only on the Tailscale interface.
 - **Automatic security updates** for Ubuntu and **auto-updates** for Tailscale.
 - **Immich Locked Folder** (PIN) for private photos.
 - **Dedicated Firefox** (no account sync, Strict tracking protection) for server pages, kept separate from my Google-signed-in browser.
@@ -200,6 +216,10 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | `tailscale update` failed (`tailscale.list` missing) | Snap install, no apt source | Same as above |
 | Backup stopped: "storage cap exceeded" | Backblaze Caps & Alerts limit was too low | Raised the storage, transaction and download caps; reran (restic resumes) |
 | Restore said "Restored 0 files" | Typo in the `--include` path (`/` instead of `.`) | Fixed the path |
+| Port 53 already in use | Ubuntu's `systemd-resolved` stub listener holds it | `DNSStubListener=no`, re-pointed `/etc/resolv.conf`, restarted `systemd-resolved` |
+| Port check for 53 also listed port 5353 | `grep ':53'` without a trailing space also matches 5353 (`avahi-daemon`, local device discovery) | Search for `':53 '` with the space |
+| Ads still showing in Safari on iPhone | iOS **Limit IP Address Tracking** sends Safari's tracker lookups through Apple's relay, around AdGuard | Turned it off (Wi-Fi and cellular), plus Safari's Hide IP Address and iCloud Private Relay; also turned off Connectivity Assist. Applied on both iPhones and the iPad |
+| Every query in AdGuard showed the same client address | In Docker bridge mode, requests arrived through Docker's gateway | Switched to `network_mode: host`; moved the dashboard to port 8080 |
 
 ---
 
@@ -230,6 +250,15 @@ sudo bash -c 'source /etc/restic/env && restic snapshots'                  # lis
 sudo bash -c 'source /etc/restic/env && restic restore latest --target /tmp/restore-test --include <path>'   # restore a file
 ```
 
+DNS (AdGuard Home):
+
+```bash
+docker ps --format "table {{.Names}}\t{{.Status}}"   # adguardhome should be Up
+sudo ss -tulpn | grep ':53 '                           # what's listening on DNS
+```
+
+> **If server1 is down, tailnet devices can't load websites.** Quick fix on one device: turn off **Use Tailscale DNS** in the Tailscale app. For all devices: turn off **Override DNS servers** in the Tailscale admin console → DNS. Turn it back on when server1 is up.
+
 Free disk space:
 
 ```bash
@@ -244,14 +273,15 @@ df -h /
 - [ ] **Live Gmail sync** into Mail-Archiver, then auto-delete from Gmail (only after offsite backup is in place).
 - [x] **HTTPS** for services via Tailscale certificates.
 - [x] **Git + GitHub** for documentation, with a running change log.
-- [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets).
+- [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets). AdGuard's is in; Immich, Jellyfin and Mail-Archiver to go.
 - [ ] **SSH key authentication** instead of passwords.
 - [ ] **Container updates** routine for Immich and Jellyfin.
-- [ ] **AdGuard Home:** network-wide ad and tracker blocking, used as DNS for all my devices through Tailscale.
+- [x] **AdGuard Home:** ad and tracker blocking as DNS for all my devices through Tailscale.
+- [ ] **Whole-home DNS (optional):** point the router at AdGuard so devices without Tailscale (TV, guests) are covered too. Needs a LAN-only firewall rule, and every device would depend on server1 being up.
 - [ ] Possible additions: Vaultwarden (password manager), a dashboard (Dockge or Homepage), monitoring.
 
 ---
 
 ## Skills practiced
 
-`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `Git & GitHub` · `Backups (restic, Backblaze B2)` · `systemd timers`
+`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `Git & GitHub` · `Backups (restic, Backblaze B2)` · `systemd timers` · `DNS (AdGuard Home, systemd-resolved)` · `Least-privilege firewall rules`
