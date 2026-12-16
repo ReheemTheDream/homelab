@@ -13,6 +13,23 @@ Each entry: what changed, and anything worth remembering next time.
 - Fix: checked **Use global settings** on every client. Blocks started showing up right away.
 - Lesson: when a setting change "works" but the numbers drop to zero, check the last thing I changed first. The **Check the filtering** box (bottom of Filters → Custom filtering rules) tests one domain, e.g. `doubleclick.net`.
 
+## 2026-12-15
+
+**Habitat (virtual pet monitor for server1)**
+
+- Moved the habitat into the homelab repo (`~/homelab/habitat`) and left a link at `~/habitat`, so updates land in the repo.
+- Backups: the habitat now finds the restic backup timer (`server1-backup.timer`) on its own and gave it a squirrel egg (Stashtail line). It walks to the hut during a backup, cheers when it finishes, and gets sick if a backup fails or is more than 36 hours old.
+- Fixed a false match: Ubuntu's own `dpkg-db-backup.timer` got an egg because its name contains "backup". System timers are now skipped, and that egg was removed.
+- AdGuard Home's monster changed from a copy of Postmole into its own hedgehog species (Quillguard line). New services without a designed species now get a mystery egg instead of a look-alike.
+- Scenery: added a driveway with a red sports car next to the hut, and a plane that tows a "ReheemTheDream" banner across the sky. Monsters now follow each other less and spread out more.
+- Status: the five original monsters are Scouts; AdGuard's is a Hatchling; the backup egg hatches tomorrow.
+
+**Lessons**
+
+- `scp` has to run from PowerShell on mycpu, not from inside an SSH session on server1. If the prompt says `server1@server1`, I'm on the server.
+- To confirm an update reached the server, `grep -c` for a word that only exists in the new file. 0 means it never arrived.
+- A stuck terminal can make a copy silently fail; opening a fresh one fixed it.
+
 ## 2026-12-12: AdGuard Home, part 2 (phone ads, host networking, firewall)
 - **Ads still showed in Safari on my iPhone** even though Tailscale was connected. (iPhones with the Dynamic Island don't show a VPN icon in the status bar, so check the Tailscale app instead.)
 - Cause: iOS **Limit IP Address Tracking** was on. It sends Safari's tracker and ad lookups through Apple's relay, which skips AdGuard. Turned it off for Wi-Fi and cellular, set Safari's **Hide IP Address** to off, turned off **iCloud Private Relay** where it was on, and turned off **Connectivity Assist** (iOS itself warns it can interfere with ad blockers). Ads stopped. Applied the same settings on both iPhones and the iPad.
