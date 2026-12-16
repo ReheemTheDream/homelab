@@ -220,6 +220,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | Port check for 53 also listed port 5353 | `grep ':53'` without a trailing space also matches 5353 (`avahi-daemon`, local device discovery) | Search for `':53 '` with the space |
 | Ads still showing in Safari on iPhone | iOS **Limit IP Address Tracking** sends Safari's tracker lookups through Apple's relay, around AdGuard | Turned it off (Wi-Fi and cellular), plus Safari's Hide IP Address and iCloud Private Relay; also turned off Connectivity Assist. Applied on both iPhones and the iPad |
 | Every query in AdGuard showed the same client address | In Docker bridge mode, requests arrived through Docker's gateway | Switched to `network_mode: host`; moved the dashboard to port 8080 |
+| AdGuard logged queries but blocked nothing for about 6 hours | Named devices under Client settings with **Use global settings** unchecked, which turned filtering off for those devices | Checked **Use global settings** on every client; blocking resumed right away |
 
 ---
 

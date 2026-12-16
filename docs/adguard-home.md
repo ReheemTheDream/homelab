@@ -122,6 +122,8 @@ Two other things to know: iPhones with the Dynamic Island don't show a VPN icon 
 - **Blocklists** (Filters → DNS blocklists): AdGuard DNS filter is on. Add stronger lists one at a time, so if a site breaks you know which list caused it.
 - **A site breaks:** find the blocked domain in the Query log, then **⋮ → Unblock**.
 - **An ad gets through:** find it in the Query log, then **⋮ → Block**.
+- **Naming devices** (Settings → Client settings → Add client): use the device's Tailscale IP as the identifier, and keep **Use global settings** checked. Unchecked, the device gets its own settings with filtering off, and nothing from it gets blocked.
+- **Blocking stopped?** Check the Protection toggle, the clients' settings, and the **Check the filtering** box at the bottom of Filters → Custom filtering rules (try `doubleclick.net`).
 
 ---
 
