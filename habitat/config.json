@@ -1,0 +1,99 @@
+{
+  "host": "127.0.0.1",
+  "port": 8099,
+  "poll_seconds": 5,
+  "disk_path": "/",
+  "evolve_days": [
+    1,
+    7,
+    30
+  ],
+  "monsters": [
+    {
+      "id": "jellyfin",
+      "name": "Reelfox",
+      "forms": [
+        "Reelkit",
+        "Reelfox",
+        "Blazereel"
+      ],
+      "service": "Jellyfin",
+      "kind": "fox",
+      "type": "Fire",
+      "docker": [
+        "jellyfin"
+      ],
+      "main": [
+        "jellyfin"
+      ]
+    },
+    {
+      "id": "immich",
+      "name": "Flashwing",
+      "forms": [
+        "Flashling",
+        "Flashwing",
+        "Shutterhawk"
+      ],
+      "service": "Immich",
+      "kind": "bird",
+      "type": "Flying",
+      "docker": [
+        "immich"
+      ],
+      "main": [
+        "immich_server",
+        "immich-server"
+      ]
+    },
+    {
+      "id": "mail",
+      "name": "Postmole",
+      "forms": [
+        "Postpup",
+        "Postmole",
+        "Vaultmole"
+      ],
+      "service": "Mail archive",
+      "kind": "mole",
+      "type": "Ground",
+      "docker": [
+        "mail"
+      ],
+      "main": [
+        "archiv"
+      ]
+    },
+    {
+      "id": "tailscale",
+      "name": "Linkwisp",
+      "forms": [
+        "Sparkwisp",
+        "Linkwisp",
+        "Meshwraith"
+      ],
+      "service": "Tailscale",
+      "kind": "wisp",
+      "type": "Electric",
+      "systemd": [
+        "tailscaled.service"
+      ]
+    },
+    {
+      "id": "ssh",
+      "name": "Shellby",
+      "forms": [
+        "Shellbit",
+        "Shellby",
+        "Terminox"
+      ],
+      "service": "SSH",
+      "kind": "turtle",
+      "type": "Water",
+      "systemd": [
+        "ssh.socket",
+        "ssh.service"
+      ]
+    }
+  ]
+}
