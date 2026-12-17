@@ -13,9 +13,7 @@ Each entry: what changed, and anything worth remembering next time.
 - Fix: checked **Use global settings** on every client. Blocks started showing up right away.
 - Lesson: when a setting change "works" but the numbers drop to zero, check the last thing I changed first. The **Check the filtering** box (bottom of Filters → Custom filtering rules) tests one domain, e.g. `doubleclick.net`.
 
-## 2026-12-15
-
-**Habitat (virtual pet monitor for server1)**
+## 2026-12-15: Habitat (virtual pet monitor for server1)
 
 - Moved the habitat into the homelab repo (`~/homelab/habitat`) and left a link at `~/habitat`, so updates land in the repo.
 - Backups: the habitat now finds the restic backup timer (`server1-backup.timer`) on its own and gave it a squirrel egg (Stashtail line). It walks to the hut during a backup, cheers when it finishes, and gets sick if a backup fails or is more than 36 hours old.
