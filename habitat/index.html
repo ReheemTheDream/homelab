@@ -56,6 +56,37 @@ table{width:100%;border-collapse:collapse;background:var(--card);border-radius:1
 th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-family:Fredoka,sans-serif;font-weight:500;font-size:15px;color:var(--mut)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{position:absolute;left:12px;bottom:10px;margin:0;padding:6px 12px;border-radius:999px;background:rgba(28,27,34,.72);color:#fff;font-size:13px;font-weight:700;pointer-events:none;transition:opacity .6s}
+.hint.gone{opacity:0}
+.mcard{position:absolute;top:10px;bottom:10px;width:clamp(240px,30%,300px);perspective:1200px;z-index:2;display:flex;align-items:center}
+.mcard[hidden]{display:none}.mcard.l{left:12px}.mcard.r{right:12px}
+.mc-inner{position:relative;width:100%;max-height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.25,1)}
+.mcard.flip .mc-inner{transform:rotateY(180deg)}
+.mc-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px}
+.mc-back{position:absolute;inset:0;transform:rotateY(180deg);border:6px solid #2a2440;background:repeating-linear-gradient(45deg,#2a2f6b 0 12px,#323879 12px 24px);display:grid;place-items:center;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.mc-back span{font:600 22px/1.1 Fredoka,sans-serif;color:#f4d35e;text-align:center;padding:14px 18px;border:3px solid #f4d35e;border-radius:50%/40%;background:#1f2357}
+.mc-front{position:relative;max-height:calc(var(--fh,520px) - 20px);overflow:auto;scrollbar-width:none;padding:8px 10px 9px;border:6px solid #2a2440;background:linear-gradient(160deg,var(--tc2),var(--tc) 60%);color:#1f1a24;box-shadow:inset 0 0 0 2px #e9c46a,0 14px 30px rgba(0,0,0,.35)}
+.mc-front::-webkit-scrollbar{display:none}
+.mc-top{display:flex;justify-content:space-between;align-items:center}
+.mc-stage{font:700 11px Nunito,sans-serif;background:rgba(255,255,255,.7);border-radius:999px;padding:2px 9px}
+.mc-x{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.18);color:#1f1a24;font:700 18px/1 Nunito,sans-serif;cursor:pointer}
+.mc-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin:2px 2px 4px}
+.mc-head h3{font-size:21px;color:#1f1a24}
+.mc-hp{display:flex;align-items:center;gap:4px;white-space:nowrap}.mc-hp small{font:800 10px Nunito,sans-serif;color:#b3261e}.mc-hp b{font:600 20px Fredoka,sans-serif;color:#b3261e}
+.mc-ticon{width:20px;height:20px;border-radius:50%;border:2px solid rgba(0,0,0,.35);background:var(--tc);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.mc-art{border:4px solid #c9c2b0;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15);background:#dfe9f2}
+.mc-art canvas{display:block;width:100%;height:auto}
+.mc-strip{margin:4px 0 6px;padding:2px 8px;font:700 11px Nunito,sans-serif;text-align:center;background:linear-gradient(90deg,#d9c98f,#f3e7b7,#d9c98f);border-radius:3px;color:#3d3320}
+.mc-move{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 2px;border-bottom:1px solid rgba(0,0,0,.15);font-size:13px;line-height:1.35}
+.mc-move b{font:600 14px Fredoka,sans-serif;white-space:nowrap}
+.mc-stat{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px;align-items:center;font:700 11px Nunito,sans-serif;margin-top:5px}
+.mc-stat .bar{margin:0;height:8px;background:rgba(0,0,0,.18)}.mc-stat em{font-style:normal;white-space:nowrap}
+.mc-parts{list-style:none;margin:6px 0 0;padding:4px 6px;background:rgba(255,255,255,.45);border-radius:6px;font-size:11px;line-height:1.45}
+.mc-parts li{display:flex;justify-content:space-between;gap:6px}.mc-parts span{overflow-wrap:anywhere}.mc-parts b{font-weight:700;white-space:nowrap}.mc-parts .off{color:#b3261e}
+.mc-flavor{margin:6px 0 0;padding:5px 7px;font:italic 600 11.5px/1.4 Nunito,sans-serif;background:rgba(255,255,255,.55);border-radius:6px}
+.mc-foot{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font:700 10.5px Nunito,sans-serif;opacity:.75}
+@media(max-width:560px){.mcard{width:min(300px,86%);left:50%!important;right:auto!important;transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.mc-inner{transition:none}}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.fig{aspect-ratio:auto;height:clamp(320px,70vw,480px)}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
 </style>
@@ -72,7 +103,27 @@ th{font-family:Fredoka,sans-serif;font-weight:500;font-size:15px;color:var(--mut
 <section class="band stage">
   <div class="left">
   <div class="device">
-    <div class="fig"><canvas id="w" aria-label="Meadow world with one monster per server service"></canvas></div>
+    <div class="fig"><canvas id="w" aria-label="Meadow world with one monster per server service. Tap a monster to see its card."></canvas>
+      <p class="hint" id="hint">Tap a monster to see its card</p>
+      <div class="mcard" id="mcard" role="dialog" aria-labelledby="mc-name" hidden>
+        <div class="mc-inner" id="mc-inner">
+          <div class="mc-face mc-back" aria-hidden="true"><span>server1<br>habitat</span></div>
+          <div class="mc-face mc-front">
+            <div class="mc-top"><span class="mc-stage" id="mc-stage"></span><button class="mc-x" id="mc-x" type="button" aria-label="Close card">&times;</button></div>
+            <div class="mc-head"><h3 id="mc-name"></h3><span class="mc-hp"><small>HP</small><b id="mc-hp"></b><i class="mc-ticon" id="mc-ticon"></i></span></div>
+            <div class="mc-art"><canvas id="mc-pt" width="440" height="250"></canvas></div>
+            <p class="mc-strip" id="mc-strip"></p>
+            <div class="mc-move"><b id="mc-move"></b><span id="mc-movetx"></span></div>
+            <div class="mc-move"><b>Status</b><span id="mc-mood"></span></div>
+            <div class="mc-stat"><span>Growth</span><div class="bar"><i id="mc-grow"></i></div><em id="mc-growtx"></em></div>
+            <div class="mc-stat"><span>Bond</span><div class="bar"><i id="mc-bond"></i></div><em id="mc-bondtx"></em></div>
+            <ul class="mc-parts" id="mc-parts"></ul>
+            <p class="mc-flavor" id="mc-flavor"></p>
+            <div class="mc-foot"><span id="mc-num"></span><span id="mc-fam"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="hud">
       <span class="chip">Season <b id="h-s">–</b></span>
       <span class="chip">Weather <b id="h-w">–</b></span>
@@ -85,6 +136,7 @@ th{font-family:Fredoka,sans-serif;font-weight:500;font-size:15px;color:var(--mut
       <h3>Friendships</h3>
       <p class="note" style="margin:-4px 0 14px">Bonds grow while two services run side by side: Buddy after about 2 days, Friend after about 5, Best friend after about 10.</p>
       <ul id="friends"><li>Friendships start once eggs hatch.</li></ul>
+      <p class="note" id="extra"></p>
     </div>
   </div>
   <div class="side">
@@ -103,11 +155,6 @@ th{font-family:Fredoka,sans-serif;font-weight:500;font-size:15px;color:var(--mut
   </div>
 </section>
 
-<section class="band" style="padding-top:0">
-  <h2>Your monsters</h2>
-  <div class="roster" id="roster"></div>
-  <p class="note" id="extra"></p>
-</section>
 
 <section class="band">
   <h2>How the world reads your server</h2>
@@ -805,7 +852,7 @@ function apply(d){
    crack:src.kind==='mystery'?0:src.stage===0?Math.min(1,(src.age_s||0)/(EVO[0]*86400)):0});
   if(m.hp===null)m.hp=HP[m.status]??60});
  for(let i=MON.length-1;i>=0;i--)if(!ids.has(MON[i].id))MON.splice(i,1);
- first=false;renderRoster();renderSide();cards();
+ first=false;renderSide();cards();
 }
 
 async function poll(){
@@ -866,15 +913,59 @@ function updatedLine(){
  $('updated').textContent=`Updated ${s<3?'just now':s+' seconds ago'}`;
 }
 
-const roster=$('roster');let CARDS=[];
-function renderRoster(){
- const key=MON.map(m=>m.id).join('|');if(key===rosterKey)return;rosterKey=key;
- roster.replaceChildren();
- CARDS=MON.map(m=>{const el=document.createElement('article');el.className='card';el.tabIndex=0;el.dataset.id=m.id;
-  el.innerHTML='<canvas class="pt" width="208" height="208"></canvas><div><h3></h3><p class="ty"></p><p class="stg"></p><div class="bar"><i></i></div><p class="md"></p><p class="fam"></p></div><ul class="parts"></ul>';
-  roster.append(el);
-  return{m,el,pt:el.querySelector('.pt').getContext('2d'),h:el.querySelector('h3'),ty:el.querySelector('.ty'),stg:el.querySelector('.stg'),bar:el.querySelector('.bar i'),md:el.querySelector('.md'),fam:el.querySelector('.fam'),parts:el.querySelector('.parts'),pk:''}});
+/* ---------- monster card ---------- */
+const TYPE_COL={Fire:['#ff8a4c','#ffd2a8'],Flying:['#5cc3f0','#d6f1ff'],Ground:['#c49a6c','#f1dfc5'],Electric:['#f6cf3d','#fff2b3'],Water:['#4f95f5','#d2e6ff'],Steel:['#9fb0c4','#e8eef5'],Cloud:['#b3a9e6','#efebff'],'???':['#b2adc0','#ecebf1']};
+const INFO={fox:['Reel Stream','Streams your movies and shows to every screen in the house.','Keeps movie night flowing. Its tail flame flickers brighter with every stream.'],
+ bird:['Snapshot','Backs up every photo from your phone the moment you take it.','Never forgets a face. Its lens eye quietly files away every picture.'],
+ mole:['Dead Letter Dig','Searches years of archived email in a blink.','Burrows through old mail and always surfaces the one letter you need.'],
+ wisp:['Mesh Link','Connects all your devices on a private network, anywhere.','Threads a secret path between your devices, wherever in the world they are.'],
+ turtle:['Secure Shell','Lets you log in to the server safely from your PC.','Carries the keys to the server on its back and only lets friends inside.'],
+ hedgehog:['Ad Block','Stops ads and trackers for every device that uses it.','Its quills turn away ads and trackers before they ever reach the house.'],
+ squirrel:['Cloud Stash','Copies your important files offsite on a schedule.','Tucks a copy of everything precious into its cloud tail, just in case.'],
+ mystery:['???','Its powers are still a mystery.','Nobody knows what this egg will become yet. It is waiting for its own design.'],
+ slime:['Bounce','Keeps a new service company.','A cheerful blob that hops along beside its service.']};
+const mc=$('mcard'),mcPt=$('mc-pt').getContext('2d');let mcId=null,mcPk='';
+function cardMon(){return MON.find(m=>m.id===mcId&&shown(m))}
+function openCard(m){
+ const again=mcId!==m.id||mc.hidden;mcId=m.id;S.sel=m.id;mcPk='';
+ mc.classList.toggle('l',m.px>W/2);mc.classList.toggle('r',m.px<=W/2);mc.style.setProperty('--fh',$('w').clientHeight+'px');
+ const t=(m.type||'???').split('/')[0],c=TYPE_COL[t]||TYPE_COL['???'];mc.style.setProperty('--tc',c[0]);mc.style.setProperty('--tc2',c[1]);
+ mc.hidden=false;$('hint').classList.add('gone');
+ if(again&&!reduce){mc.classList.add('flip');requestAnimationFrame(()=>requestAnimationFrame(()=>mc.classList.remove('flip')))}
+ fillCard();
 }
+function closeCard(){mc.hidden=true;mcId=null;S.sel=null}
+function fillCard(){
+ const m=cardMon();if(!m){if(!mc.hidden)closeCard();return}
+ const info=INFO[m.kind]||INFO.slime,egg=m.stage===0,idx=MON.indexOf(m)+1;
+ $('mc-stage').textContent=m.kind==='mystery'?'Mystery egg':m.stageName+(m.stage>0&&m.stage<3?` · evolves day ${m.next}`:'');
+ $('mc-name').textContent=m.form;$('mc-hp').textContent=Math.round(m.hp);
+ $('mc-strip').textContent=`${m.svc} · ${m.type||'???'} type · day ${m.age}`;
+ $('mc-move').textContent=egg?'Incubating':info[0];
+ $('mc-movetx').textContent=egg?(m.kind==='mystery'?'Waiting for a species to be designed.':`Hatches into ${m.nextForm} on day ${m.next}.`):info[1];
+ $('mc-mood').textContent=mood(m)+(m.faints?` · fainted ${m.faints}×`:'');
+ let g=1,gt='Fully grown';const day=(m.ageS||0)/86400;
+ if(m.kind==='mystery'){g=0;gt='On hold'}else if(m.stage<3&&m.next){const from=m.stage===0?0:EVO[m.stage-1];g=Math.max(0,Math.min(1,(day-from)/(m.next-from)));gt=`${Math.max(0,Math.ceil(m.next-day))} d to go`}
+ $('mc-grow').style.width=g*100+'%';$('mc-grow').style.background='#3fbf6f';$('mc-growtx').textContent=gt;
+ const bv=m.best?bondOf(m,{id:m.best.id}):0;$('mc-bond').style.width=Math.min(100,bv/75*100)+'%';$('mc-bond').style.background='#ff6b9a';
+ $('mc-bondtx').textContent=m.best?`${m.best.label}: ${m.best.name}`:(egg?'Not yet':'Stranger');
+ const pk=JSON.stringify(m.parts)+JSON.stringify(m.backup);if(pk!==mcPk){mcPk=pk;const ul=$('mc-parts');ul.replaceChildren();
+  for(const p of m.parts){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');a.textContent=p.name;b.textContent=p.status;if(p.state!=='running')b.className='off';li.append(a,b);ul.append(li)}
+  if(m.backup){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b'),bk=m.backup;a.textContent='Last backup';b.textContent=bk.busy?'running now':bk.last_ok?agoTxt(bk.last_ok):'none yet';li.append(a,b);ul.append(li)}
+  ul.style.display=ul.children.length?'':'none'}
+ $('mc-flavor').textContent=egg&&m.kind!=='mystery'?'Something is stirring inside. Keep its service running and it will hatch soon.':info[2];
+ $('mc-num').textContent=`No. ${String(idx).padStart(3,'0')}`;
+ $('mc-fam').textContent=m.parents?`Child of ${m.parents.join(' & ')}`:'';
+}
+function drawCardArt(){
+ const m=cardMon();if(!m)return;const c=mcPt,w=440,h=250;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+ const t=(m.type||'???').split('/')[0],col=TYPE_COL[t]||TYPE_COL['???'],bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,col[1]);bg.addColorStop(1,'#ffffff');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ c.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<6;i++){c.beginPath();c.arc(60+i*70,40+Math.sin(i*2)*14,18+i%3*6,0,7);c.fill()}
+ c.fillStyle=mix(col[0],'#ffffff',.35);c.beginPath();c.ellipse(w/2,h*.86,w*.36,h*.1,0,0,7);c.fill();
+ const r=[70,78,72,66][m.stage]||70,y=m.stage===0?h*.52:m.kind==='wisp'&&awake(m)?h*.74:m.kind==='turtle'&&m.stage===1?h*.62:h*.64;
+ drawMon(c,m,w/2,y,r,S.t,1)}
+document.getElementById('mc-x').addEventListener('click',e=>{e.stopPropagation();closeCard()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mc.hidden)closeCard()});
 function mood(m){
  if(m.stage===0){if(m.status==='down')return'Cold: '+(m.note||'service stopped');if(m.status==='up'||m.status==='sick')return m.crack>.75?'About to hatch!':m.crack>.4?'Wobbling':'Warm and resting'}
  if(m.status==='down')return'Fainted: '+(m.note||'service stopped');
@@ -889,31 +980,17 @@ function mood(m){
  return'Happy';
 }
 function cards(){
- for(const k of CARDS){const m=k.m;
-  k.h.textContent=m.form;k.ty.textContent=`${m.svc}${m.type?' · '+m.type+' type':''} · ${m.stageName}`;
-  k.stg.textContent=`Day ${m.age}`+(m.next?` · ${m.stage===0?'hatches':'becomes '+m.nextForm} on day ${m.next}`:' · fully grown');
-  k.bar.style.width=m.hp+'%';k.bar.style.background=m.hp<40?'var(--bad)':'var(--ok)';
-  k.md.textContent=`HP ${Math.round(m.hp)} · ${mood(m)}`+(m.faints?` · fainted ${m.faints}×`:'');
-  const fam=[];if(m.parents)fam.push(`Child of ${m.parents.join(' & ')}`);if(m.best)fam.push(`${m.best.label}: ${m.best.name}`);if(m.backup){const b=m.backup;fam.push(b.busy?'Backing up now':b.last_ok?`Last backup ${agoTxt(b.last_ok)}`:'No backup seen yet')}k.fam.textContent=fam.join(' · ');k.fam.style.display=fam.length?'':'none';
-  k.el.classList.toggle('down',!awake(m));k.el.classList.toggle('sel',S.sel===m.id);
-  const pk=JSON.stringify(m.parts);if(pk!==k.pk){k.pk=pk;k.parts.replaceChildren();
-   for(const p of m.parts){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');a.textContent=p.name;b.textContent=p.status;if(p.state!=='running')b.className='off';li.append(a,b);k.parts.append(li)}
-   k.parts.style.display=m.parts.length?'':'none'}
-  const p=k.pt;p.setTransform(2,0,0,2,0,0);p.clearRect(0,0,104,104);
-  const pr=[34,34,30,27][m.stage];drawMon(p,m,50,m.stage===0?55:m.kind==='wisp'&&awake(m)?(m.stage===1?62:74):m.kind==='turtle'&&m.stage===1?52:m.stage===1?62:68,pr,S.t,1)}
+ if(!mc.hidden)fillCard();
  updatedLine();
 }
 
 /* ---------- events ---------- */
-function select(id,scroll){S.sel=S.sel===id&&!scroll?null:id;cards();if(scroll&&id){const el=roster.querySelector(`[data-id="${CSS.escape(id)}"]`);if(el)el.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}}
-roster.addEventListener('click',e=>{const a=e.target.closest('.card');if(a)select(a.dataset.id,false)});
-roster.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const a=e.target.closest('.card');if(a){e.preventDefault();select(a.dataset.id,false)}}});
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=1e9;
  for(const m of MON.filter(shown)){const d=Math.hypot(x-m.px,y-m.py);if(d<m.pr*1.3&&d<bd){bd=d;best=m}}
- if(best)select(best.id,true);else{S.sel=null;cards()}});
+ if(best)openCard(best);else closeCard()});
 
 let last=performance.now(),acc=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();acc+=dt;if(acc>.25){acc=0;cards();banner()}requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();if(!mc.hidden)drawCardArt();acc+=dt;if(acc>.25){acc=0;cards();banner()}requestAnimationFrame(frame)}
 poll();requestAnimationFrame(frame);
 }
 </script>

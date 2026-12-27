@@ -32,6 +32,16 @@ designed for it, so no two services end up looking alike.
 
 All monsters are original designs, drawn in code on an HTML canvas.
 
+## Monster cards
+
+Tap or click any monster in the world and its card flips into view, right in
+the habitat: its name and HP, a big animated portrait, its service and type,
+its signature ability (what the service does for me), how it's feeling and
+why, how close it is to evolving, its closest friend, the containers or units
+behind it (and its last backup, for the backup monster), and a short flavour
+text. Tap the ×, an empty spot or press Esc to put it away. The card updates
+live while it's open.
+
 ## Life in the meadow
 
 Hatched monsters live their own little lives:
