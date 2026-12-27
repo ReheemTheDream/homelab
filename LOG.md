@@ -5,6 +5,25 @@ Each entry: what changed, and anything worth remembering next time.
 
 ---
 
+## 2026-12-27
+
+**Habitat (virtual pet monitor for server1)**
+
+- Replaced the "Your monsters" list under the world with pop-up monster cards. Tapping a monster flips its card into view inside the habitat: name, HP, an animated portrait, service and type, a signature ability describing what the service does, current status, growth and bond bars, the containers or units behind it, and flavour text. The card is coloured by type and updates live.
+- Updated the habitat README with a Monster cards section.
+
+**Git**
+
+- `git pull` failed with "divergent branches": GitHub had commits the server1 copy didn't, and server1 had commits GitHub didn't. Fixed it with `git pull --rebase origin main`, then pushed.
+- Checked each side first with `git log --oneline HEAD..origin/main` (on GitHub only) and `git log --oneline origin/main..HEAD` (on server1 only).
+
+**Lessons**
+
+- A rebase replays my local commits on top of the ones from GitHub, which keeps the history in a straight line. `git rebase --abort` undoes it if it goes wrong.
+- `git config pull.rebase true` makes rebase the default for this repo, so VS Code's Sync button won't stop on this again.
+- Files copied from the laptop come from the laptop's own Downloads folder, so download the latest versions there first.
+
+
 ## 2026-12-16: AdGuard Home, part 3 (client names, filtering fix)
 - Learned to read the dashboard: DNS queries are every name lookup my devices make (one web page can trigger dozens). About 12% of my lookups were being blocked as ads and trackers.
 - Named my devices under **Settings → Client settings** so the dashboard shows names instead of bare Tailscale IPs.
