@@ -5,10 +5,7 @@ Each entry: what changed, and anything worth remembering next time.
 
 ---
 
-## 2026-12-27
-
-**Habitat (virtual pet monitor for server1)**
-
+## 2026-12-27 Habitat (virtual pet monitor for server1)
 - Replaced the "Your monsters" list under the world with pop-up monster cards. Tapping a monster flips its card into view inside the habitat: name, HP, an animated portrait, service and type, a signature ability describing what the service does, current status, growth and bond bars, the containers or units behind it, and flavour text. The card is coloured by type and updates live.
 - Updated the habitat README with a Monster cards section.
 
