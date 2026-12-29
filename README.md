@@ -164,6 +164,14 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 - Opened DNS in UFW **only on the Tailscale interface** (least privilege): devices on my Wi-Fi that aren't on Tailscale can't use it.
 - Full notes in [`docs/adguard-home.md`](docs/adguard-home.md).
 
+### 14. SSH key authentication (passwords off)
+- Made an **Ed25519 key pair** on each computer that manages server1 (desktop and laptop), each with a passphrase and labelled with the computer's name.
+- Added each **public key** to `~/.ssh/authorized_keys` on server1. The private keys never leave their computers.
+- Turned on Windows' **ssh-agent** on both computers, so the passphrase is typed once instead of on every connection.
+- Wrote my own settings file, `/etc/ssh/sshd_config.d/01-pw_auth.conf`, with `PasswordAuthentication no` and `KbdInteractiveAuthentication no`. The `01-` prefix makes it load first, since SSH keeps the first value it finds for each setting.
+- Checked it with `sudo sshd -t` before restarting SSH, and kept an SSH session open while testing in a second window.
+- Confirmed: key logins work, and a login with no key gets `Permission denied (publickey)` without a password prompt.
+
 ---
 
 ## Services
@@ -174,7 +182,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | **Jellyfin** | Media server (Netflix-style) | `https://server1.<tailnet>.ts.net:8443` | LG TV app uses the LAN address |
 | **Mail-Archiver** | Searchable Gmail archive | `https://server1.<tailnet>.ts.net:10000` | Imported from Google Takeout |
 | **AdGuard Home** | DNS ad and tracker blocking | `https://server1.<tailnet>.ts.net:9443` | DNS for all tailnet devices via Tailscale |
-| **SSH** | Remote administration | `ssh <user>@server1` | Password auth, via Tailscale |
+| **SSH** | Remote administration | `ssh <user>@server1` | Key-only (Ed25519), via Tailscale |
 
 `tailscale serve status` lists every HTTPS address and the app behind it.
 
@@ -187,6 +195,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 - **UFW firewall:** default deny incoming.
 - **No public exposure:** no port forwarding; a stray Static NAT rule was found and removed from the router.
 - **Tailscale** for all remote access; GitHub account protected with 2FA.
+- **SSH key authentication only:** password logins are turned off; each computer has its own passphrase-protected key.
 - **HTTPS** with real TLS certificates on every web app, via `tailscale serve`.
 - **DNS-level ad and tracker blocking** (AdGuard Home) on every tailnet device, at home and away.
 - **Least-privilege firewall rules:** DNS (port 53) is allowed only on the Tailscale interface.
@@ -221,6 +230,9 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | Ads still showing in Safari on iPhone | iOS **Limit IP Address Tracking** sends Safari's tracker lookups through Apple's relay, around AdGuard | Turned it off (Wi-Fi and cellular), plus Safari's Hide IP Address and iCloud Private Relay; also turned off Connectivity Assist. Applied on both iPhones and the iPad |
 | Every query in AdGuard showed the same client address | In Docker bridge mode, requests arrived through Docker's gateway | Switched to `network_mode: host`; moved the dashboard to port 8080 |
 | AdGuard logged queries but blocked nothing for about 6 hours | Named devices under Client settings with **Use global settings** unchecked, which turned filtering off for those devices | Checked **Use global settings** on every client; blocking resumed right away |
+| Key copied to server1, but SSH still asked for the password | Piping the key into `ssh` from PowerShell created an empty `authorized_keys`: the key text never arrived | Copied the `.pub` file with `scp`, then added it with `cat file.pub >> ~/.ssh/authorized_keys` |
+| `ssh-keygen` printed "too many arguments" and its help page | Typed `-c` (change an existing key's comment) instead of `-C` (label a new key) | Reran with a capital `-C`; options are case-sensitive |
+| `sshd -t`: "no argument after keyword" | A setting in my config file had a name but no value | Added `no` after it; `sshd -t` printed nothing (valid) before restarting SSH |
 
 ---
 
@@ -260,6 +272,15 @@ sudo ss -tulpn | grep ':53 '                           # what's listening on DNS
 
 > **If server1 is down, tailnet devices can't load websites.** Quick fix on one device: turn off **Use Tailscale DNS** in the Tailscale app. For all devices: turn off **Override DNS servers** in the Tailscale admin console → DNS. Turn it back on when server1 is up.
 
+SSH keys:
+
+```bash
+cat ~/.ssh/authorized_keys      # keys allowed to log in (one line per computer)
+sudo sshd -t                    # check SSH settings for mistakes; no output means valid
+```
+
+> **Adding a new computer:** passwords are off, so copy its public key to server1 from a computer that already has access (or at server1's own keyboard), then add it with `cat newkey.pub >> ~/.ssh/authorized_keys`. **Lost or stolen computer:** delete its line from `authorized_keys`.
+
 Free disk space:
 
 ```bash
@@ -275,7 +296,7 @@ df -h /
 - [x] **HTTPS** for services via Tailscale certificates.
 - [x] **Git + GitHub** for documentation, with a running change log.
 - [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets). AdGuard's is in; Immich, Jellyfin and Mail-Archiver to go.
-- [ ] **SSH key authentication** instead of passwords.
+- [x] **SSH key authentication** instead of passwords.
 - [ ] **Container updates** routine for Immich and Jellyfin.
 - [x] **AdGuard Home:** ad and tracker blocking as DNS for all my devices through Tailscale.
 - [ ] **Whole-home DNS (optional):** point the router at AdGuard so devices without Tailscale (TV, guests) are covered too. Needs a LAN-only firewall rule, and every device would depend on server1 being up.
@@ -285,4 +306,4 @@ df -h /
 
 ## Skills practiced
 
-`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `Git & GitHub` · `Backups (restic, Backblaze B2)` · `systemd timers` · `DNS (AdGuard Home, systemd-resolved)` · `Least-privilege firewall rules`
+`Linux (Ubuntu)` · `Bash` · `SSH` · `Docker & Docker Compose` · `Networking (DHCP, ports, NAT)` · `Tailscale / WireGuard VPN` · `UFW firewall` · `LUKS disk encryption` · `Hardware diagnostics` · `Troubleshooting & log analysis` · `Self-hosting (Immich, Jellyfin, Mail-Archiver)` · `Security hardening` · `SSH key authentication` · `Git & GitHub` · `Backups (restic, Backblaze B2)` · `systemd timers` · `DNS (AdGuard Home, systemd-resolved)` · `Least-privilege firewall rules`

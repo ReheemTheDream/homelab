@@ -5,6 +5,25 @@ Each entry: what changed, and anything worth remembering next time.
 
 ---
 
+## 2026-12-28: SSH key authentication (passwords off)
+- Made an **Ed25519 key** on MYCPU (`ssh-keygen -t ed25519 -C "mycpu"`) and on the forpowershell laptop (`-C "forpowershell"`), each with a passphrase saved in my password manager. The private key stays on its computer; only the public key (`.pub`) goes to server1.
+- Added each public key to `~/.ssh/authorized_keys` on server1, then tested: SSH asked for the key's passphrase instead of my server password.
+- Turned on Windows' **ssh-agent** on both computers (admin PowerShell: set the service to Automatic and start it, then `ssh-add` in a normal window), so I type the passphrase once.
+- Wrote `/etc/ssh/sshd_config.d/01-pw_auth.conf`: a comment, `PasswordAuthentication no` and `KbdInteractiveAuthentication no`. The folder was empty, but the `01-` prefix keeps my file first if another one shows up, since SSH keeps the first value it finds.
+- `sudo sshd -t` checked the file before anything changed. Restarted SSH with `sudo systemctl restart ssh`, keeping one session open as a safety line.
+- Tested from a second window: my key logs in, and `ssh -o PubkeyAuthentication=no` gets `Permission denied (publickey)` with no password prompt.
+- Rebooted server1 to finish pending updates ("System restart required").
+- Tested the laptop and VS Code Remote-SSH from both computers: all log in with their keys, no password.
+- Optional next step: limit port 22 in UFW to the Tailscale interface, like port 53.
+
+**Lessons**
+
+- Piping the key into `ssh` from PowerShell left an **empty** `authorized_keys` (the key text never arrived). Copying the `.pub` file with `scp` and adding it with `cat file.pub >> ~/.ssh/authorized_keys` worked. `>>` adds to the end; `>` would erase the file.
+- Options are case-sensitive: `ssh-keygen -c` changes an existing key's comment, `-C` labels a new key. The wrong one printed "too many arguments" and made no key.
+- In a config file, a line starting with `#` is only a note. A setting is `Name value` on its own line, with no `#`.
+- `sudo sshd -t` printing nothing means the config is valid. It caught a setting with no value ("no argument after keyword") before it could stop SSH from starting.
+- Restarting SSH doesn't drop sessions that are already open, so keeping one open while testing means a bad change can always be undone.
+
 ## 2026-12-27 Habitat (virtual pet monitor for server1)
 - Replaced the "Your monsters" list under the world with pop-up monster cards. Tapping a monster flips its card into view inside the habitat: name, HP, an animated portrait, service and type, a signature ability describing what the service does, current status, growth and bond bars, the containers or units behind it, and flavour text. The card is coloured by type and updates live.
 - Updated the habitat README with a Monster cards section.
