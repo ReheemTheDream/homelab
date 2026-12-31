@@ -12,6 +12,8 @@ Each entry: what changed, and anything worth remembering next time.
 - Left the optional parts of v4 for later: the PostgreSQL 19 upgrade and the new `/cache` folder.
 - **Mail-Archiver:** on the `latest` tag, so no file to edit. Its release notes had no breaking changes and included a security fix for the attachment preview. Pulled and restarted; both containers came back `(healthy)`, and the Postgres container also picked up a 17.x fix.
 - Removed the old images with `docker image prune`.
+- After the update, Mail-Archiver required a password change (its new security fix no longer lets the first-login change be skipped, including with 2FA). The page looped at first; once it went through, I saved the new password in my password manager.
+- **Compose files in the repo:** copied Immich's and Mail-Archiver's `docker-compose.yml` into `compose/immich/` and `compose/mail-archiver/` with `mkdir -p` and `cp`. Read each one first for typed-in secrets: all passwords and logins are `${...}` placeholders filled in from `.env`, which never goes to GitHub.
 
 **Lessons**
 
@@ -20,6 +22,10 @@ Each entry: what changed, and anything worth remembering next time.
 - Reading a log line: container | process | time | level | part of the app | message. `LOG` is normal; look for `WARN` and `ERROR`.
 - Updating a container doesn't touch my data: photos, mail and settings live in the mapped volumes, not inside the container.
 - Noticed Mail-Archiver's port 5000 is published on `0.0.0.0`, so devices on my home Wi-Fi can reach it over plain HTTP (Docker's ports skip UFW). It still needs my login and 2FA. Possible fix later: bind it to `127.0.0.1`, since I use the `tailscale serve` address anyway.
+- A space splits a command into separate pieces: `mkdir -p ~/homelab/compose/mail archiver` made two folders, `mail` in the wrong place and `archiver` in whatever folder I was in. Folder names use dashes (`mail-archiver`), and the full path starts with `~/repos/homelab`.
+- `cp` into a folder that doesn't exist fails with "Not a directory". Make the folder first.
+- `rmdir` only removes **empty** folders, which makes it a safe way to clean up a mistake. "No such file or directory" afterwards just means it's already gone.
+- Compose syntax: `${IMMICH_VERSION:-release}` means use the `.env` value, or `release` if it isn't set. An image ending in `@sha256:...` is pinned to one exact build. `redis-cli ping | grep -q PONG || exit 1` passes the answer to `grep`, which checks it quietly for `PONG`; `||` runs `exit 1` (unhealthy) only if it wasn't there.
 
 ## 2026-12-28: SSH key authentication (passwords off)
 - Made an **Ed25519 key** on MYCPU (`ssh-keygen -t ed25519 -C "mycpu"`) and on the forpowershell laptop (`-C "forpowershell"`), each with a passphrase saved in my password manager. The private key stays on its computer; only the public key (`.pub`) goes to server1.

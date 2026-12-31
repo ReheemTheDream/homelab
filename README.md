@@ -32,6 +32,8 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 | [`systemd/`](systemd/) | The service and timer that run the backup every night |
 | [`docs/adguard-home.md`](docs/adguard-home.md) | AdGuard Home: how it's set up, why host networking, and what to do if server1 is down |
 | [`compose/adguard/docker-compose.yml`](compose/adguard/docker-compose.yml) | AdGuard Home's compose file |
+| [`compose/immich/docker-compose.yml`](compose/immich/docker-compose.yml) | Immich's compose file (server, machine learning, Redis, database) |
+| [`compose/mail-archiver/docker-compose.yml`](compose/mail-archiver/docker-compose.yml) | Mail-Archiver's compose file (app and its PostgreSQL database) |
 
 ---
 
@@ -177,6 +179,7 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 - Updated **Mail-Archiver** (`latest` tag), which included a security fix for the attachment preview.
 - Ran a backup first, confirmed each app came back healthy, then removed the old images with `docker image prune`.
 - The routine is under [Maintenance](#maintenance).
+- Added the compose files for **Immich** and **Mail-Archiver** to [`compose/`](compose/), next to AdGuard's. Checked each line by line first: every password and login comes from the app's `.env` through `${...}` placeholders, and `.env` stays off GitHub.
 
 ---
 
@@ -315,7 +318,7 @@ df -h /
 - [ ] **Live Gmail sync** into Mail-Archiver, then auto-delete from Gmail (only after offsite backup is in place).
 - [x] **HTTPS** for services via Tailscale certificates.
 - [x] **Git + GitHub** for documentation, with a running change log.
-- [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets). AdGuard's is in; Immich, Jellyfin and Mail-Archiver to go.
+- [x] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets). AdGuard, Immich and Mail-Archiver are in; Jellyfin's can follow when it's back in use.
 - [x] **SSH key authentication** instead of passwords.
 - [x] **Container updates** routine (Immich, Mail-Archiver; Jellyfin when it's in use).
 - [x] **AdGuard Home:** ad and tracker blocking as DNS for all my devices through Tailscale.
