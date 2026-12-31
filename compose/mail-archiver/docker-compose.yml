@@ -1,0 +1,41 @@
+services:
+  mailarchive-app:
+    image: s1t5/mailarchiver:latest
+    restart: always
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=MailArchiver;Username=mailuser;Password=${DB_PASSWORD};
+      - Authentication__Username=${ADMIN_USER}
+      - Authentication__Password=${ADMIN_PASSWORD}
+      - TimeZone__DisplayTimeZoneId=America/New_York
+      - Upload__MaxFileSizeGB=10
+      - LocalImport__AllowedPaths__0=/data/import
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data-protection-keys:/app/DataProtection-Keys
+      - ~/archive/gmail:/data/import:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - postgres
+
+  postgres:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: MailArchiver
+      POSTGRES_USER: mailuser
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mailuser -d MailArchiver"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - postgres
+
+networks:
+  postgres:
