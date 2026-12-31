@@ -172,6 +172,12 @@ A self-hosted home server built from an old laptop, focused on **privacy** and *
 - Checked it with `sudo sshd -t` before restarting SSH, and kept an SSH session open while testing in a second window.
 - Confirmed: key logins work, and a login with no key gets `Permission denied (publickey)` without a password prompt.
 
+### 15. Container updates
+- Updated **Immich from v3 to v4** after reading the release notes: changed `IMMICH_VERSION` in `.env`, checked the database image met v4's minimum (VectorChord 0.4), and left the optional PostgreSQL 19 and cache-folder changes for later.
+- Updated **Mail-Archiver** (`latest` tag), which included a security fix for the attachment preview.
+- Ran a backup first, confirmed each app came back healthy, then removed the old images with `docker image prune`.
+- The routine is under [Maintenance](#maintenance).
+
 ---
 
 ## Services
@@ -255,6 +261,20 @@ docker compose ps        # status of the stack in the current folder
 docker logs <name>       # logs for one container
 ```
 
+Update containers (about monthly; one app at a time):
+
+```bash
+sudo systemctl start server1-backup.service   # fresh backup first
+cd ~/<app-folder>                             # folder with the app's docker-compose.yml
+docker compose images                         # check tags: latest/release follow new versions; a number is pinned
+docker compose pull                           # download newer images
+docker compose up -d                          # recreate only what changed
+docker compose ps                             # every container Up / (healthy)
+docker image prune                            # remove old images
+```
+
+> **Read the release notes first**, especially for Immich: major versions can need a `.env` or compose change. Immich's version is set by `IMMICH_VERSION` in its `.env`; `pull` stays inside that version. Database images are pinned to a major version (e.g. `postgres:17`) on purpose: a major database jump needs its own upgrade steps.
+
 Backups:
 
 ```bash
@@ -297,7 +317,7 @@ df -h /
 - [x] **Git + GitHub** for documentation, with a running change log.
 - [ ] **Add sanitized docker-compose files** to a `compose/` folder (no `.env` files or secrets). AdGuard's is in; Immich, Jellyfin and Mail-Archiver to go.
 - [x] **SSH key authentication** instead of passwords.
-- [ ] **Container updates** routine for Immich and Jellyfin.
+- [x] **Container updates** routine (Immich, Mail-Archiver; Jellyfin when it's in use).
 - [x] **AdGuard Home:** ad and tracker blocking as DNS for all my devices through Tailscale.
 - [ ] **Whole-home DNS (optional):** point the router at AdGuard so devices without Tailscale (TV, guests) are covered too. Needs a LAN-only firewall rule, and every device would depend on server1 being up.
 - [ ] Possible additions: Vaultwarden (password manager), a dashboard (Dockge or Homepage), monitoring.

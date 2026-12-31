@@ -5,6 +5,22 @@ Each entry: what changed, and anything worth remembering next time.
 
 ---
 
+## 2026-12-30: Container updates (Immich v4, Mail-Archiver)
+- Checked which containers had updates: Immich and Mail-Archiver. Skipped Jellyfin, since it isn't in use right now.
+- Ran a backup first with `sudo systemctl start server1-backup.service`.
+- **Immich v3 → v4:** read the release notes first. Most of it was for developers. What applied to me: the phone app had to be on v3 or newer (it already was), and the database image needed VectorChord 0.4 or newer. Changed `IMMICH_VERSION=v3` to `v4` in `.env`, then `docker compose pull` and `docker compose up -d`. The logs showed `Immich Microservices is running [v4.0.1]` with no warnings or errors.
+- Left the optional parts of v4 for later: the PostgreSQL 19 upgrade and the new `/cache` folder.
+- **Mail-Archiver:** on the `latest` tag, so no file to edit. Its release notes had no breaking changes and included a security fix for the attachment preview. Pulled and restarted; both containers came back `(healthy)`, and the Postgres container also picked up a 17.x fix.
+- Removed the old images with `docker image prune`.
+
+**Lessons**
+
+- The tag decides what `pull` does: `latest` or `release` follows new versions, a number like `v3` stays inside that version, and `postgres:17-alpine` only gets 17.x fixes, never a major jump.
+- With `IMMICH_VERSION=release`, a routine `pull` would jump to a new major version without warning. A pinned version means I choose when.
+- Reading a log line: container | process | time | level | part of the app | message. `LOG` is normal; look for `WARN` and `ERROR`.
+- Updating a container doesn't touch my data: photos, mail and settings live in the mapped volumes, not inside the container.
+- Noticed Mail-Archiver's port 5000 is published on `0.0.0.0`, so devices on my home Wi-Fi can reach it over plain HTTP (Docker's ports skip UFW). It still needs my login and 2FA. Possible fix later: bind it to `127.0.0.1`, since I use the `tailscale serve` address anyway.
+
 ## 2026-12-28: SSH key authentication (passwords off)
 - Made an **Ed25519 key** on MYCPU (`ssh-keygen -t ed25519 -C "mycpu"`) and on the forpowershell laptop (`-C "forpowershell"`), each with a passphrase saved in my password manager. The private key stays on its computer; only the public key (`.pub`) goes to server1.
 - Added each public key to `~/.ssh/authorized_keys` on server1, then tested: SSH asked for the key's passphrase instead of my server password.

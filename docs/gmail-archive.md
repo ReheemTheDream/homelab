@@ -3,7 +3,7 @@
 **Goal:** Free up Google storage (82% full: 12.3 / 15 GB) by moving my Gmail onto my own home server, while still being able to view and search it from any device.
 
 **Started:** Nov 18, 2026
-**Last updated:** Dec 12, 2026
+**Last updated:** Dec 30, 2026
 **Status:** Mail archived and searchable in Mail-Archiver · Offsite backup to Backblaze B2 (restic) live · HTTPS via Tailscale Serve — next: Gmail cleanup + live sync
 
 ---
@@ -129,6 +129,14 @@ docker compose ps      # both containers Up, postgres (healthy)
 - Runs automatically (hands-off)
 - Backup covers: `~/archive/gmail/`, `~/homelab/mail-archiver/` (incl. `.env`), and a `pg_dump` export of the database — **not** the live `postgres-data/` folder
 - Restore test: _TODO: what I restored, and how I confirmed it matched_
+
+### 13. Updated Mail-Archiver (Dec 30, 2026)
+- Image `s1t5/mailarchiver:latest`, so no file to edit: `docker compose pull`, then `docker compose up -d`, from `~/homelab/mail-archiver`
+- Read the release notes first: no breaking changes
+- Notable for me: a **security fix** for the attachment preview (a crafted attachment file name could run script in the browser), and a faster archive list on large archives (new database indexes, added automatically on first start)
+- The retention and sync fixes apply to live IMAP sync, which I don't use yet (import-only account)
+- The database stays on `postgres:17-alpine`: `pull` only brings 17.x fixes, never a major version jump
+- Ran a backup first; both containers came back `(healthy)`; old images removed with `docker image prune`
 
 ---
 
