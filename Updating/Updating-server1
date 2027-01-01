@@ -1,0 +1,3 @@
+Updating server1
+sudo apt update          # check for new versions
+sudo apt upgrade -y      # install them
